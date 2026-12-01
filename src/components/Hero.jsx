@@ -224,7 +224,7 @@ export default function Hero() {
             className="mb-4 inline-flex items-center gap-2 border border-line bg-panel px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-mute chamfer-sm sm:mb-5 sm:px-4 sm:text-xs"
           >
             <span className="h-2 w-2 animate-pulse bg-acid" />
-            Open to SQA / SDET roles
+            SQA Engineer @ AppifyLab
           </motion.div>
 
           <motion.div {...fade(0.03)}>
@@ -324,7 +324,7 @@ export default function Hero() {
         </div>
         <div className="border-l border-t border-line px-4 py-3.5 sm:px-6 sm:py-4 md:border-t-0">
           <div className="font-mono text-3xl font-semibold tracking-tight text-chalk sm:text-4xl">SQA</div>
-          <div className="mt-1 font-mono text-[11px] uppercase tracking-widest text-mute">Intern @ AppifyLab</div>
+          <div className="mt-1 font-mono text-[11px] uppercase tracking-widest text-mute">Engineer @ AppifyLab</div>
         </div>
       </div>
 

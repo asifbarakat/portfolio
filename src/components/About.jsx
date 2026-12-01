@@ -18,7 +18,7 @@ export default function About() {
         <div className="min-w-0">
           <Reveal>
             <p className="text-xl leading-snug tracking-tight text-bone sm:text-3xl">
-              I'm an <span className="text-acid">SQA Engineer Intern at AppifyLab</span> and an aspiring SDET.
+              I'm an <span className="text-acid">SQA Engineer at AppifyLab</span> and an aspiring SDET.
               I build the safety net that lets teams ship fast: automated, measurable and honest about where the
               system breaks.
             </p>
@@ -70,6 +70,16 @@ export default function About() {
                   </span>
                 ))}
               </div>
+              {experience.previousRole && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 font-mono text-[11px]">
+                  <span className="text-mute">
+                    Prev: <span className="text-bone">{experience.previousRole.role}</span>
+                  </span>
+                  <span className="shrink-0 uppercase tracking-wider text-acid">
+                    {experience.previousRole.status}
+                  </span>
+                </div>
+              )}
             </div>
           </Reveal>
 

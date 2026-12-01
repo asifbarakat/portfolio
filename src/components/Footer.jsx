@@ -123,7 +123,7 @@ export default function Footer() {
             <span aria-hidden="true" className="text-ash">/</span>
             <span className="tabular-nums text-chalk">{clock} BST</span>
             <span aria-hidden="true" className="text-ash">/</span>
-            <span className="text-acid">Open to SQA · SDET</span>
+            <span className="text-acid">SQA Engineer @ AppifyLab</span>
           </div>
 
           <div className="flex items-center gap-4">

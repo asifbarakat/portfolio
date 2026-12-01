@@ -148,7 +148,7 @@ export default function Navbar() {
           </button>
           <span className="hidden items-center gap-2 border border-line bg-panel px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-mute xl:inline-flex chamfer-sm">
             <span className="h-1.5 w-1.5 animate-pulse bg-acid" />
-            Open to roles
+            SQA @ AppifyLab
           </span>
           <a
             href="#contact"

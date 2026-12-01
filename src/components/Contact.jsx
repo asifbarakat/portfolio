@@ -16,7 +16,7 @@ export default function Contact() {
           <span className="serif text-acid">unbreakable.</span>
         </h2>
         <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-mute sm:mt-6 sm:text-base">
-          Open to SQA, SDET and test-automation roles. The fastest way to reach me is email. I read everything.
+          SQA Engineer at AppifyLab — always happy to connect on test automation, SDET engineering, or collaborations. The fastest way to reach me is email. I read everything.
         </p>
 
         <a

@@ -6,12 +6,12 @@
 export const profile = {
   name: "Asif Barakat Chowdhury",
   roles: [
-    "SQA Engineer Intern @ AppifyLab",
+    "SQA Engineer @ AppifyLab",
     "Aspiring SDET",
     "Web & Mobile Test Automation",
     "Load & Performance Testing",
   ],
-  tagline: "SQA Engineer Intern @ AppifyLab  //  CSE Graduate @ Leading University",
+  tagline: "SQA Engineer @ AppifyLab  //  CSE Graduate @ Leading University",
   summary:
     "I make software reliable, scalable and fast under real-world load. My day-to-day is end-to-end web and mobile automation, API validation and performance engineering, backed by a computer science degree and hands-on work in cross-platform apps and edge systems.",
   location: "Sylhet, Bangladesh",
@@ -24,14 +24,18 @@ export const profile = {
     { value: "3.8", label: "CGPA · BSc CSE" },
     { value: "6", label: "QA tools in daily use" },
     { value: "4+", label: "Shipped projects" },
-    { value: "SQA", label: "Intern @ AppifyLab" },
+    { value: "SQA", label: "Engineer @ AppifyLab" },
   ],
 };
 
 export const experience = {
-  role: "SQA Engineer Intern",
+  role: "SQA Engineer",
   company: "AppifyLab",
   period: "Present",
+  previousRole: {
+    role: "SQA Engineer Intern",
+    status: "Completed · Promoted",
+  },
   description:
     "Verifying production workflows across web, mobile and API layers: authoring Playwright and Appium suites, validating REST APIs in Postman, and benchmarking behaviour under concurrency with Grafana k6.",
   highlights: [

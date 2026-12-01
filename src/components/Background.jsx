@@ -131,8 +131,10 @@ export default function Background() {
       W = window.innerWidth;
       H = window.innerHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = W * dpr;
-      canvas.height = H * dpr;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      canvas.style.width = `${W}px`;
+      canvas.style.height = `${H}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       buildNodes();
     };
@@ -365,7 +367,7 @@ export default function Background() {
   return (
     <>
       <div className="pointer-events-none fixed inset-0 -z-20 bg-ink" />
-      <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10" />
+      <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />
       <div className="grain" />
     </>
   );

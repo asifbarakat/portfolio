@@ -13,7 +13,7 @@ const marqueeItems = [
 ];
 
 function useTypewriter(words, { typeSpeed = 60, deleteSpeed = 30, pause = 1500, still = false } = {}) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(words[0] || "");
   const [i, setI] = useState(0);
   const [deleting, setDeleting] = useState(false);
 
@@ -169,6 +169,7 @@ function KineticHeadline() {
       aria-label="Asif Barakat Chowdhury"
       className="cursor-default select-none text-[42px] min-[390px]:text-5xl font-bold leading-[0.98] tracking-tighter text-bone sm:text-7xl lg:text-8xl"
     >
+      <span className="sr-only">Asif Barakat Chowdhury</span>
       <span aria-hidden="true" className="block">
         {line1.map((ch, i) => {
           const idx = refIdx++;

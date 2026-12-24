@@ -133,7 +133,8 @@ async function runLiveAuditSteps(onStep) {
 export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialAudit = false }) {
   const inputRef = useRef(null);
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useState(-1);
+  const [errorMsg, setErrorMsg] = useState("");
   const [copied, setCopied] = useState(false);
   const [auditRunning, setAuditRunning] = useState(false);
   const [auditSteps, setAuditSteps] = useState([]);
@@ -143,6 +144,7 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
 
   const startAudit = async () => {
     if (auditRunning) return;
+    setErrorMsg("");
     playSfx("open");
     setAuditRunning(true);
     setAuditSteps([]);
@@ -160,6 +162,8 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
     () => [
       {
         id: "audit",
+        cmd: "run qa-audit",
+        aliases: ["qa-audit", "audit"],
         group: "QA Tools",
         label: "run qa-audit",
         hint: "Execute 6 live DOM, a11y, SEO & FPS checks on this site",
@@ -169,10 +173,12 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
       },
       {
         id: "xray",
+        cmd: "xray",
+        aliases: ["x-ray", "inspector", "toggle xray"],
         group: "QA Tools",
         label: xrayOn ? "Disable Playwright X-Ray Inspector" : "Enable Playwright X-Ray Inspector",
         hint: "Inspect live Playwright locators & element bounds on hover (shortcut: X)",
-        badge: xrayOn ? "ON" : "X",
+        badge: xrayOn ? "ON" : "xray",
         icon: FiCrosshair,
         run: () => {
           onToggleXray();
@@ -181,9 +187,12 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
       },
       ...navLinks.map((l, idx) => ({
         id: `nav-${l.id}`,
+        cmd: l.id,
+        aliases: [l.label.toLowerCase(), `#${l.id}`, `0${idx + 1}`],
         group: "Jump to Section",
         label: `0${idx + 1} // ${l.label}`,
         hint: `Scroll smoothly to #${l.id}`,
+        badge: l.id,
         icon: FiNavigation,
         run: () => {
           playSfx("dock");
@@ -195,9 +204,12 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
       })),
       {
         id: "copy-email",
+        cmd: "copy email",
+        aliases: ["email", profile.email.toLowerCase()],
         group: "Quick Actions",
         label: copied ? "Email copied to clipboard" : `Copy ${profile.email}`,
         hint: "Fastest way to reach Asif",
+        badge: "email",
         icon: copied ? FiCheck : FiCopy,
         run: async () => {
           try {
@@ -212,9 +224,12 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
       },
       {
         id: "bgm",
+        cmd: "bgm",
+        aliases: ["toggle bgm", "music"],
         group: "Quick Actions",
         label: bgmOn ? "Mute procedural synth BGM" : "Play procedural synth BGM",
         hint: "TinyMusic cyber-nocturne synth engine",
+        badge: "bgm",
         icon: FiVolume2,
         run: () => {
           toggleBgm();
@@ -222,9 +237,12 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
       },
       {
         id: "sfx",
+        cmd: "sfx",
+        aliases: ["toggle sfx", "sound"],
         group: "Quick Actions",
         label: sfxOn ? "Mute interface SFX" : "Enable interface SFX",
         hint: "Zero-asset zzfx tactile microchip audio",
+        badge: "sfx",
         icon: FiVolume2,
         run: () => {
           toggleSfx();
@@ -232,9 +250,12 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
       },
       {
         id: "github",
+        cmd: "github",
+        aliases: ["open github"],
         group: "Links",
         label: "Open GitHub (@asifbarakat)",
         hint: "Automation suites & systems research repos",
+        badge: "github",
         icon: FiExternalLink,
         run: () => {
           window.open(profile.socials.github, "_blank", "noreferrer");
@@ -243,9 +264,12 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
       },
       {
         id: "linkedin",
+        cmd: "linkedin",
+        aliases: ["open linkedin"],
         group: "Links",
         label: "Open LinkedIn Profile",
         hint: "SQA Engineer @ AppifyLab",
+        badge: "linkedin",
         icon: FiExternalLink,
         run: () => {
           window.open(profile.socials.linkedin, "_blank", "noreferrer");
@@ -262,14 +286,17 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
     if (!q) return actions;
     return actions.filter(
       (a) =>
+        a.cmd.toLowerCase().includes(q) ||
+        a.aliases.some((al) => al.includes(q)) ||
         a.label.toLowerCase().includes(q) ||
-        a.hint.toLowerCase().includes(q) ||
-        a.group.toLowerCase().includes(q)
+        a.hint.toLowerCase().includes(q)
     );
   }, [actions, query]);
 
+  // Reset explicit keyboard selection & error whenever user edits input
   useEffect(() => {
-    setSelected(0);
+    setSelected(-1);
+    setErrorMsg("");
   }, [query]);
 
   useEffect(() => {
@@ -287,18 +314,57 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
         onClose();
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
-        setSelected((s) => (filtered.length ? (s + 1) % filtered.length : 0));
+        setErrorMsg("");
+        setSelected((s) => (filtered.length ? (s + 1) % filtered.length : -1));
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        setSelected((s) => (filtered.length ? (s - 1 + filtered.length) % filtered.length : 0));
-      } else if (e.key === "Enter" && filtered[selected]) {
+        setErrorMsg("");
+        setSelected((s) => (filtered.length ? (s <= 0 ? filtered.length - 1 : s - 1) : -1));
+      } else if (e.key === "Tab" && filtered.length > 0) {
         e.preventDefault();
-        filtered[selected].run();
+        const target = selected >= 0 && filtered[selected] ? filtered[selected] : filtered[0];
+        setQuery(target.cmd);
+        setErrorMsg("");
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        // 1. Explicit arrow-key selection always runs cleanly
+        if (selected >= 0 && filtered[selected]) {
+          setErrorMsg("");
+          filtered[selected].run();
+          return;
+        }
+        // 2. Reject empty input cleanly
+        const raw = query.trim();
+        const q = raw.toLowerCase();
+        if (!q) {
+          playSfx("close");
+          setErrorMsg("Empty command — type an exact command, use ↑↓ to select, or click an item.");
+          return;
+        }
+        // 3. Only execute typed input on an exact command / alias / label match (never half-typed prefixes)
+        const exact = actions.find(
+          (a) =>
+            a.cmd.toLowerCase() === q ||
+            a.label.toLowerCase() === q ||
+            a.aliases.includes(q)
+        );
+        if (exact) {
+          setErrorMsg("");
+          exact.run();
+          return;
+        }
+        // 4. Reject incomplete or unknown commands with helpful Tab completion hint
+        playSfx("close");
+        if (filtered.length > 0) {
+          setErrorMsg(`Incomplete command "${raw}" — press Tab to complete "${filtered[0].cmd}" or ↑↓ to select.`);
+        } else {
+          setErrorMsg(`Unknown command "${raw}".`);
+        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [filtered, selected, onClose]);
+  }, [actions, filtered, selected, query, onClose]);
 
   return (
     <div
@@ -338,6 +404,16 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
             <FiX size={13} />
           </button>
         </div>
+
+        {/* Inline validation error banner for empty, incomplete, or unknown commands */}
+        {errorMsg && (
+          <div
+            role="alert"
+            className="border-b border-rose-400/35 bg-rose-400/10 px-4 py-2 font-mono text-[11px] text-rose-300"
+          >
+            {errorMsg}
+          </div>
+        )}
 
         {/* Live Playwright-style self-test console output */}
         {(auditRunning || auditSteps.length > 0) && (
@@ -394,8 +470,10 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
                 <button
                   key={item.id}
                   type="button"
-                  onMouseEnter={() => setSelected(idx)}
-                  onClick={() => item.run()}
+                  onClick={() => {
+                    setErrorMsg("");
+                    item.run();
+                  }}
                   className={`flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
                     active ? "bg-raise text-chalk" : "text-bone hover:bg-raise/60"
                   }`}
@@ -428,7 +506,7 @@ export default function CommandPalette({ onClose, xrayOn, onToggleXray, initialA
 
         {/* Footer keyboard legend */}
         <div className="flex items-center justify-between border-t border-line bg-ink/80 px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-ash">
-          <span>↑↓ navigate · ↵ run · esc close</span>
+          <span>↑↓ select · tab complete · ↵ run · esc close</span>
           <span className="text-mute">QA PALETTE // ASIF</span>
         </div>
       </motion.div>

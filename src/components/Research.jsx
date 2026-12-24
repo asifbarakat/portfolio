@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import NumberFlow from "@number-flow/react";
 import { motion, useReducedMotion } from "framer-motion";
 import { FiArrowUpRight } from "react-icons/fi";
 import { Section, Reveal, Tag, Magnet } from "./ui";
-import VerletPipeline from "./VerletPipeline";
-import EdgeNode3D from "./EdgeNode3D";
 import { research } from "../data/portfolio";
+
+const VerletPipeline = lazy(() => import("./VerletPipeline"));
+const EdgeNode3D = lazy(() => import("./EdgeNode3D"));
 
 function MetricNum({ raw, active }) {
   const num = parseFloat(raw);
@@ -25,10 +26,10 @@ export default function Research() {
   const [shown, setShown] = useState(Boolean(reduce));
 
   return (
-    <Section id="research" index="03" eyebrow="the deep work" title="Systems" accent="research.">
+    <Section id="research" index="03" eyebrow="the deep work" title="Systems" accent="research." variant="split">
       {research.map((r) => (
         <div key={r.title} className="grid gap-8 sm:gap-10 lg:grid-cols-[1fr_1fr]">
-          <Reveal className="min-w-0">
+          <Reveal variant="aperture" from="left" className="min-w-0">
             <span className="inline-flex bg-acid px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-widest text-ink chamfer-sm">
               {r.kind}
             </span>
@@ -44,15 +45,27 @@ export default function Research() {
               ))}
             </div>
             <div className="mt-7 space-y-4 sm:mt-8">
-              <VerletPipeline />
-              <EdgeNode3D />
+              <Suspense
+                fallback={
+                  <div className="h-[126px] border border-line bg-panel chamfer sm:h-[146px]" aria-hidden="true" />
+                }
+              >
+                <VerletPipeline />
+              </Suspense>
+              <Suspense
+                fallback={
+                  <div className="h-[256px] border border-line bg-panel chamfer sm:h-[288px]" aria-hidden="true" />
+                }
+              >
+                <EdgeNode3D />
+              </Suspense>
               <p className="font-mono text-[11px] uppercase tracking-wider text-mute sm:tracking-widest">
                 features are thresholded and quantized on the edge before crossing the network
               </p>
             </div>
           </Reveal>
 
-          <Reveal delay={0.08} className="min-w-0">
+          <Reveal variant="aperture" from="right" delay={0.08} className="min-w-0">
             {r.metrics && (
               <motion.dl
                 onViewportEnter={() => setShown(true)}

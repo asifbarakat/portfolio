@@ -23,6 +23,8 @@ const DETECT_LABELS = [
   { cls: "SIGNAL", conf: "0.99", color: "#c8f542" },
 ];
 
+const labelWidthCache = new Map();
+
 function drawCornerBox(ctx, cx, cy, size, color, label, active) {
   const half = size * 0.5;
   const leg = Math.max(4, size * 0.28);
@@ -54,7 +56,11 @@ function drawCornerBox(ctx, cx, cy, size, color, label, active) {
 
   if (label) {
     ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
-    const textW = ctx.measureText(label).width + 8;
+    let textW = labelWidthCache.get(label);
+    if (textW === undefined) {
+      textW = ctx.measureText(label).width + 8;
+      labelWidthCache.set(label, textW);
+    }
     const lx = Math.round(x0);
     const ly = Math.round(y0 - 13);
     ctx.fillStyle = "rgba(8, 8, 10, 0.9)";
@@ -430,6 +436,8 @@ export default function EdgeNode3D() {
 
     const ctx = canvas.getContext("2d");
     let rafId = 0;
+    let inView = true;
+    let lastFrameAt = 0;
     let dragging = false;
     let movedDist = 0;
     let startX = 0;
@@ -485,6 +493,17 @@ export default function EdgeNode3D() {
     };
 
     const animate = (now) => {
+      if (!inView || document.hidden) {
+        rafId = 0;
+        return;
+      }
+      // Cap high-refresh monitors to ~60fps unless actively dragging
+      if (!dragging && lastFrameAt && now - lastFrameAt < 15) {
+        rafId = requestAnimationFrame(animate);
+        return;
+      }
+      lastFrameAt = now;
+
       const sec = (now - startClock) * 0.001;
       const mode = focusRef.current;
       const target = CAMERA_PRESETS[mode] || CAMERA_PRESETS.all;
@@ -544,7 +563,9 @@ export default function EdgeNode3D() {
         const tz = Math.sin(angle) * cfg.radius;
         const ty = cfg.yBase + Math.sin(sec * 1.8 + cfg.phase) * 3;
         anchor.translate.set({ x: tx, y: ty, z: tz });
-        ray.path[1] = { x: tx, y: ty, z: tz };
+        ray.path[1].x = tx;
+        ray.path[1].y = ty;
+        ray.path[1].z = tz;
         ray.updatePath();
         ray.color = mode === "host" ? cfg.meta.color : "#3f3f46";
       });
@@ -552,7 +573,21 @@ export default function EdgeNode3D() {
       illo.updateRenderGraph();
       drawHudOverlays(sec);
 
-      if (!reduce) rafId = requestAnimationFrame(animate);
+      if (!reduce && inView && !document.hidden) rafId = requestAnimationFrame(animate);
+      else rafId = 0;
+    };
+
+    const syncRun = () => {
+      if (reduce) return;
+      if (inView && !document.hidden) {
+        if (!rafId) {
+          lastFrameAt = 0;
+          rafId = requestAnimationFrame(animate);
+        }
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
     };
 
     const onDown = (e) => {
@@ -612,6 +647,15 @@ export default function EdgeNode3D() {
     });
     if (canvas.parentElement) ro.observe(canvas.parentElement);
 
+    const io = new IntersectionObserver(
+      (entries) => {
+        inView = Boolean(entries[0]?.isIntersecting);
+        syncRun();
+      },
+      { rootMargin: "160px 0px" }
+    );
+    io.observe(canvas);
+
     const applyReducedSnap = () => {
       if (!reduce) return;
       const target = CAMERA_PRESETS[focusRef.current] || CAMERA_PRESETS.all;
@@ -627,17 +671,20 @@ export default function EdgeNode3D() {
     if (reduce) {
       applyReducedSnap();
     } else {
-      rafId = requestAnimationFrame(animate);
+      syncRun();
     }
 
     canvas.addEventListener("pointerdown", onDown, { passive: true });
+    document.addEventListener("visibilitychange", syncRun);
 
     return () => {
       snapReducedRef.current = null;
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
+      io.disconnect();
       illo.setResize(false);
       canvas.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("visibilitychange", syncRun);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
@@ -660,7 +707,7 @@ export default function EdgeNode3D() {
         </span>
       </div>
 
-      <div className="relative h-56 w-full sm:h-64">
+      <div className="relative h-56 w-full sm:h-64" style={{ contain: "layout paint style" }}>
         <canvas
           ref={canvasRef}
           aria-label="Interactive 3D Raspberry Pi 5 edge board, codec quantizer ring, and host inference identification chamber"

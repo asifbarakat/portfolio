@@ -21,11 +21,22 @@
 }
 
 @keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
 }
 @keyframes blink {
   50% { opacity: 0; }
+}
+@keyframes pixel-twinkle {
+  0%, 100% { opacity: 0.25; }
+  45% { opacity: 1; }
+  65% { opacity: 0.85; }
+}
+@keyframes packet-ride {
+  0% { transform: translate3d(-12%, 0, 0); opacity: 0; }
+  10% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translate3d(105%, 0, 0); opacity: 0; }
 }
 
 html {
@@ -76,9 +87,18 @@ body {
   .animate-marquee,
   .animate-blink,
   .animate-ping,
-  .animate-pulse {
+  .animate-pulse,
+  .animate-pixel-twinkle,
+  .animate-packet-ride {
     animation: none !important;
   }
+}
+
+.animate-pixel-twinkle {
+  animation: pixel-twinkle 2.8s ease-in-out infinite;
+}
+.animate-packet-ride {
+  animation: packet-ride 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .serif {
@@ -106,13 +126,15 @@ body {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='6' height='6'><rect x='0' y='0' width='1' height='1' fill='%23ffffff' fill-opacity='0.06'/><rect x='3' y='3' width='1' height='1' fill='%23ffffff' fill-opacity='0.06'/></svg>");
 }
 
-/* Subtle LCD pixel grain */
+/* Subtle LCD pixel grain (isolated compositor layer beneath fixed navbar) */
 .grain {
   position: fixed;
   inset: 0;
-  z-index: 70;
+  z-index: 30;
   pointer-events: none;
   opacity: 0.032;
+  contain: strict;
+  transform: translateZ(0);
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><rect x='0' y='0' width='1' height='1' fill='%23ffffff'/><rect x='2' y='2' width='1' height='1' fill='%23ffffff'/></svg>");
 }
 

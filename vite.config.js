@@ -10,8 +10,9 @@ export default defineConfig({
       output: {
         manualChunks: {
           motion: ["framer-motion"],
-          kinetic: ["@chenglou/pretext", "@number-flow/react", "lenis"],
-          craft: ["d3-delaunay", "zdog", "zzfx", "tinymusic"],
+          kinetic: ["@number-flow/react", "lenis"],
+          craft: ["d3-delaunay", "zzfx", "tinymusic"],
+          zdog: ["zdog"],
         },
       },
     },

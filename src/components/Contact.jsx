@@ -1,20 +1,58 @@
+import { motion, useReducedMotion } from "framer-motion";
 import { FaGithub, FaLinkedinIn } from "react-icons/fa";
 import { FiArrowUpRight } from "react-icons/fi";
-import { Reveal, Magnet } from "./ui";
+import { Reveal, Magnet, PixelCluster, REVEAL_VIEWPORT } from "./ui";
 import { profile } from "../data/portfolio";
 
 export default function Contact() {
+  const reduce = useReducedMotion();
+
   return (
     <section id="contact" className="relative mx-auto max-w-6xl scroll-mt-14 px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-24">
-      <Reveal>
-        <div className="inline-flex items-center gap-2 border border-line bg-panel px-3 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-chalk chamfer-sm">
-          <span className="h-1.5 w-1.5 bg-acid" />
-          05 // let's talk
+      <div className="flex items-end justify-between gap-6">
+        <div style={{ perspective: 900 }}>
+          <Reveal from="left" distance={24}>
+            <div className="inline-flex items-center gap-2 border border-line bg-panel px-3 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-chalk chamfer-sm">
+              <span className="h-1.5 w-1.5 animate-pulse bg-acid" />
+              05 // let's talk
+            </div>
+          </Reveal>
+          <h2 className="mt-5 text-4xl font-semibold leading-[0.95] tracking-tight text-bone sm:mt-6 sm:text-7xl md:text-8xl">
+            {reduce ? (
+              <>
+                Let's make it <br />
+                <span className="serif text-acid">unbreakable.</span>
+              </>
+            ) : (
+              <>
+                <motion.span
+                  className="block origin-bottom"
+                  initial={{ opacity: 0, y: 44, rotateX: -36 }}
+                  whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+                  viewport={REVEAL_VIEWPORT}
+                  transition={{ type: "spring", stiffness: 112, damping: 17, mass: 1.0, delay: 0.08 }}
+                >
+                  Let's make it
+                </motion.span>
+                <motion.span
+                  className="serif block origin-bottom text-acid"
+                  initial={{ opacity: 0, y: 52, rotateX: -40, scale: 0.92 }}
+                  whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+                  viewport={REVEAL_VIEWPORT}
+                  transition={{ type: "spring", stiffness: 105, damping: 16, mass: 1.0, delay: 0.24 }}
+                >
+                  unbreakable.
+                </motion.span>
+              </>
+            )}
+          </h2>
         </div>
-        <h2 className="mt-5 text-4xl font-semibold leading-[0.95] tracking-tight text-bone sm:mt-6 sm:text-7xl md:text-8xl">
-          Let's make it <br />
-          <span className="serif text-acid">unbreakable.</span>
-        </h2>
+
+        {/* Persistent flying-in pixel constellation that locks into place and twinkles gently */}
+        <PixelCluster pattern="constellation" size={7} gap={4} className="mb-2 hidden sm:block" />
+      </div>
+
+      <Reveal from="up" delay={0.12}>
         <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-mute sm:mt-6 sm:text-base">
           SQA Engineer at AppifyLab — always happy to connect on test automation, SDET engineering, or collaborations. The fastest way to reach me is email. I read everything.
         </p>

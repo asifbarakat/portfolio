@@ -1,74 +1,29 @@
-import { useEffect, useRef, useState } from "react";
-import { clearCache, layout, prepare } from "@chenglou/pretext";
+import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FiArrowUpRight, FiGithub, FiMinus, FiPlus } from "react-icons/fi";
 import { Section, Reveal, Tag, Magnet } from "./ui";
 import { projects, profile } from "../data/portfolio";
 import { playSfx } from "../utils/sfx";
 
-/* Calculate drawer height via @chenglou/pretext and verify live inner scrollHeight so phone wraps never clip */
-function usePretextDrawerHeight(description, features, isOpen) {
-  const outerRef = useRef(null);
-  const innerRef = useRef(null);
-  const [contentHeight, setContentHeight] = useState(180);
-
-  useEffect(() => {
-    if (!outerRef.current) return;
-    let cancelled = false;
-
-    const measure = () => {
-      if (cancelled || !outerRef.current) return;
-      const containerW = outerRef.current.clientWidth;
-      const isSm = window.innerWidth >= 640;
-      const padX = isSm ? 48 + 56 : 32;
-      const textWidth = Math.max(200, containerW - padX);
-      const fontDesc = '400 15px "Inter", ui-sans-serif, system-ui, sans-serif';
-      const fontFeat = '400 14px "Inter", ui-sans-serif, system-ui, sans-serif';
-      const r1 = layout(prepare(description, fontDesc), textWidth, 24);
-      const r2 = layout(prepare(features, fontFeat), textWidth, 22);
-      const pretextFloor = r1.height + r2.height + (isSm ? 108 : 136);
-      const actual = innerRef.current ? innerRef.current.scrollHeight : 0;
-      setContentHeight(Math.max(pretextFloor, actual));
-    };
-
-    measure();
-    const raf = requestAnimationFrame(measure);
-    document.fonts?.ready?.then(() => {
-      if (cancelled) return;
-      clearCache();
-      measure();
-    });
-
-    const ro = new ResizeObserver(measure);
-    ro.observe(outerRef.current);
-    if (innerRef.current) ro.observe(innerRef.current);
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-  }, [description, features, isOpen]);
-
-  return { outerRef, innerRef, contentHeight };
-}
-
-/* Style 3 interactive horizontal filmstrip row with Gen-5 B/W polarity inversion */
+/* Interactive rack-blade project row with Gen-5 B/W polarity inversion */
 function ProjectStrip({ project, index, isOpen, onToggle }) {
   const reduce = useReducedMotion();
-  const { outerRef, innerRef, contentHeight } = usePretextDrawerHeight(
-    project.description,
-    project.features,
-    isOpen
-  );
   const idxLabel = String(index + 1).padStart(2, "0");
 
   return (
-    <Reveal delay={index * 0.04}>
+    <Reveal variant="blade" from={index % 2 === 0 ? "left" : "right"} delay={index * 0.1}>
       <div
-        className={`group border-b border-line transition-colors ${
+        className={`group relative border-b border-line transition-colors ${
           isOpen ? "bg-panel" : "bg-ink hover:bg-panel/70"
         }`}
       >
+        {/* Persistent live acid left-rail indicator on open/mounted project blades */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-y-0 left-0 w-[2px] bg-acid transition-opacity duration-200 ${
+            isOpen ? "opacity-100" : "opacity-0 group-hover:opacity-40"
+          }`}
+        />
         <div className="flex items-start justify-between gap-3 px-4 py-5 sm:items-center sm:px-6 sm:py-6">
           <button
             type="button"
@@ -128,23 +83,29 @@ function ProjectStrip({ project, index, isOpen, onToggle }) {
           </div>
         </div>
 
-        <div ref={outerRef} className="overflow-hidden px-4 sm:px-6">
+        <div className="overflow-hidden px-4 sm:px-6">
           <AnimatePresence initial={false}>
             {isOpen && (
               <motion.div
                 initial={reduce ? { opacity: 1 } : { height: 0, opacity: 0 }}
-                animate={
-                  reduce
-                    ? { opacity: 1, height: "auto" }
-                    : { height: contentHeight, opacity: 1 }
-                }
+                animate={{ height: "auto", opacity: 1 }}
                 exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
                 transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
                 className="overflow-hidden"
               >
-                <div ref={innerRef} className="border-t border-line/70 pb-6 pt-4 sm:pb-7 sm:pl-14 sm:pt-5">
+                <div className="border-t border-line/70 pb-6 pt-4 sm:pb-7 sm:pl-14 sm:pt-5">
                   <p className="max-w-3xl text-[15px] leading-relaxed text-bone/90">{project.description}</p>
                   <p className="mt-2 max-w-3xl text-sm leading-relaxed text-mute">{project.features}</p>
+                  {project.coverage?.length > 0 && (
+                    <ul className="mt-4 max-w-3xl space-y-2 border-l border-acid/40 pl-3.5 text-sm leading-relaxed text-mute">
+                      {project.coverage.map((item) => (
+                        <li key={item} className="flex items-start gap-2.5">
+                          <span aria-hidden="true" className="mt-2 h-1 w-1 shrink-0 bg-acid" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
                     {project.stack.map((s) => (
                       <Tag key={s}>{s}</Tag>
@@ -173,7 +134,7 @@ export default function Projects() {
   };
 
   return (
-    <Section id="projects" index="04" eyebrow="things I've built" title="Selected" accent="work.">
+    <Section id="projects" index="04" eyebrow="things I've built" title="Selected" accent="work." variant="blade">
       <div className="border-t border-line">
         {projects.map((p, i) => (
           <ProjectStrip

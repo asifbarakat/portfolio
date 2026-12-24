@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FiArrowUp, FiArrowUpRight, FiCheck, FiCopy } from "react-icons/fi";
+import { FiArrowUp, FiArrowUpRight, FiCheck, FiCopy, FiCrosshair, FiTerminal } from "react-icons/fi";
 import { FaGithub, FaLinkedinIn } from "react-icons/fa6";
 import { playSfx } from "../utils/sfx";
 import { profile } from "../data/portfolio";
@@ -29,7 +29,7 @@ function formatDhakaTime() {
 }
 
 /* Edge-to-edge low-profile horizontal footer anchored cleanly across the full viewport width */
-export default function Footer() {
+export default function Footer({ onOpenAudit, xrayOn, onToggleXray }) {
   const [copied, setCopied] = useState(false);
   const [clock, setClock] = useState(() => formatDhakaTime());
 
@@ -126,7 +126,28 @@ export default function Footer() {
             <span className="text-acid">SQA Engineer @ AppifyLab</span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+            <button
+              type="button"
+              onClick={onOpenAudit}
+              title="Run live Playwright-style QA self-test (Ctrl+K)"
+              className="inline-flex cursor-pointer items-center gap-1 text-mute transition-colors hover:text-acid"
+            >
+              <FiTerminal size={11} aria-hidden="true" />
+              QA Audit
+            </button>
+            <button
+              type="button"
+              onClick={onToggleXray}
+              aria-pressed={xrayOn}
+              title="Toggle Playwright Locator X-Ray Inspector (shortcut: X)"
+              className={`inline-flex cursor-pointer items-center gap-1 transition-colors ${
+                xrayOn ? "text-acid" : "text-mute hover:text-acid"
+              }`}
+            >
+              <FiCrosshair size={11} aria-hidden="true" />
+              X-Ray
+            </button>
             <span className="text-ash">© {new Date().getFullYear()}</span>
             <a
               href="#top"

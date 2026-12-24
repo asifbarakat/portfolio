@@ -7,13 +7,13 @@ export const profile = {
   name: "Asif Barakat Chowdhury",
   roles: [
     "SQA Engineer @ AppifyLab",
-    "Aspiring SDET",
-    "Web & Mobile Test Automation",
-    "Load & Performance Testing",
+    "SaaS, LMS & White-Label Mobile QA",
+    "Playwright · Appium · Postman · k6",
+    "API, Checkout & Load Engineering",
   ],
   tagline: "SQA Engineer @ AppifyLab  //  CSE Graduate @ Leading University",
   summary:
-    "I make software reliable, scalable and fast under real-world load. My day-to-day is end-to-end web and mobile automation, API validation and performance engineering, backed by a computer science degree and hands-on work in cross-platform apps and edge systems.",
+    "I keep multi-tenant creator and SaaS products reliable under real-world load—verifying LMS & course platforms, white-label iOS/Android apps, live streaming & community feeds, no-code builders, and payment checkouts across E2E, API, and concurrency layers.",
   location: "Sylhet, Bangladesh",
   email: "asifbarakat2001@gmail.com",
   socials: {
@@ -22,7 +22,7 @@ export const profile = {
   },
   stats: [
     { value: "3.8", label: "CGPA · BSc CSE" },
-    { value: "6", label: "QA tools in daily use" },
+    { value: "4", label: "Test layers · Web · Mobile · API · Load" },
     { value: "4+", label: "Shipped projects" },
     { value: "SQA", label: "Engineer @ AppifyLab" },
   ],
@@ -37,13 +37,20 @@ export const experience = {
     status: "Completed · Promoted",
   },
   description:
-    "Verifying production workflows across web, mobile and API layers: authoring Playwright and Appium suites, validating REST APIs in Postman, and benchmarking behaviour under concurrency with Grafana k6.",
+    "Owning release quality across AppifyLab's multi-tenant SaaS ecosystem—testing LMS & course platforms, no-code/AI site builders, real-time communities & live streaming, white-label iOS/Android mobile apps, and multi-tier checkout, subscription & in-app purchase flows.",
+  productDomains: [
+    "LMS & Course Platforms",
+    "White-Label Mobile Apps",
+    "Live Streaming & Communities",
+    "No-Code & AI Builders",
+    "Checkout, Subscriptions & IAP",
+  ],
   highlights: [
     "Playwright E2E (TypeScript)",
-    "Appium mobile automation",
-    "Postman API validation",
-    "Grafana k6 load testing",
-    "Regression & defect lifecycle",
+    "Appium Mobile (iOS/Android)",
+    "Postman API & Webhooks",
+    "Grafana k6 Concurrency",
+    "Multi-Tenant & Regression QA",
   ],
 };
 
@@ -70,6 +77,9 @@ export const skillGroups = [
       "API Testing",
       "Regression Testing",
       "Performance Testing",
+      "Multi-Tenant SaaS QA",
+      "Payment & Checkout QA",
+      "Cross-Platform Mobile QA",
       "Test Case Design",
       "Defect Tracking",
     ],
@@ -135,22 +145,28 @@ export const research = [
 /* ---- PROJECTS ---------------------------------------------------- */
 export const projects = [
   {
-    name: "Multi-Product E2E & Automation Suite",
+    name: "Multi-Product SaaS E2E & Automation Suite",
     badge: "AppifyLab",
     description:
-      "Automated web, mobile, API and stress-testing architecture for production workflows.",
+      "Production quality-engineering architecture covering web, white-label mobile, REST APIs, and concurrency load across AppifyLab's creator & SaaS product ecosystem.",
     features:
-      "Verifies complex user journeys, database states and load thresholds across multiple products.",
+      "Guards high-risk releases across multi-tenant LMS platforms, no-code/AI builders, live streaming & communities, and subscription/IAP monetization.",
+    coverage: [
+      "Playwright (TypeScript) E2E suites for course builders, enrollments, tenant isolation, and role-based access flows.",
+      "Appium & cross-platform mobile QA verifying white-label iOS/Android apps, push/chat sync, and live sessions.",
+      "Postman API contract, schema, and webhook checks validating multi-tier checkouts, upsells, and subscription state.",
+      "Grafana k6 load, stress, and spike scripts modeling live-event traffic bursts and checkout concurrency against P95 SLAs.",
+    ],
     stack: ["Playwright", "Appium", "TypeScript", "Grafana k6", "Postman", "CI/CD"],
     featured: true,
   },
   {
     name: "Playwright Purchase-Flow Suite",
     badge: "System Testing",
-    description: "End-to-end Playwright and TypeScript suite for a purchase flow.",
+    description: "End-to-end Playwright and TypeScript automation suite verifying an e-commerce purchase funnel.",
     features:
-      "Public repo with a shared Playwright config and separate pages/ and tests/ folders.",
-    stack: ["Playwright", "TypeScript"],
+      "Structured with Page Object Model (POM) abstractions, isolated cart-to-checkout assertions, and a reusable Playwright TypeScript configuration.",
+    stack: ["Playwright", "TypeScript", "POM", "E2E"],
     href: "https://github.com/asifbarakat/system-testing-deliverables",
     featured: false,
   },

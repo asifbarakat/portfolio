@@ -41,7 +41,7 @@ function buildTapFacetEdges() {
   return edges;
 }
 
-/* Desktop: left/right security & network kinetic lanes + live d3-delaunay mesh; Phone: perimeter rail + Delaunay tap burst */
+/* Desktop: left/right security & network kinetic lanes + batched d3-delaunay mesh; Phone: perimeter rail + tap burst */
 export default function Background() {
   const canvasRef = useRef(null);
   const reduce = useReducedMotion();
@@ -49,10 +49,11 @@ export default function Background() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
     let footerEl = document.querySelector("footer");
+    let footerTopDoc = 0;
     let W = 0;
     let H = 0;
     let dpr = 1;
@@ -60,12 +61,23 @@ export default function Background() {
     let nodes = [];
     let railTicks = [];
     let rafId = 0;
+    let lastFrameAt = 0;
+    let lastActiveAt = performance.now();
     const pointer = { x: -9999, y: -9999, active: false };
     const ripples = [];
+    const leftMeshCache = { len: 0, at: 0, edges: [] };
+    const rightMeshCache = { len: 0, at: 0, edges: [] };
+
+    const measureFooter = () => {
+      if (!footerEl) footerEl = document.querySelector("footer");
+      footerTopDoc = footerEl ? footerEl.getBoundingClientRect().top + (window.scrollY || 0) : 0;
+    };
 
     const buildNodes = () => {
       nodes = [];
       railTicks = [];
+      leftMeshCache.len = 0;
+      rightMeshCache.len = 0;
       const rowStep = 58;
       const rows = Math.max(1, Math.ceil((H + rowStep) / rowStep));
       wrapH = rows * rowStep;
@@ -130,69 +142,121 @@ export default function Background() {
     const resize = () => {
       W = window.innerWidth;
       H = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Cap full-viewport background canvas DPR at 1.5 to cut HiDPI fill-rate while keeping text crisp
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       canvas.style.width = `${W}px`;
       canvas.style.height = `${H}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       buildNodes();
+      measureFooter();
+      lastActiveAt = performance.now();
     };
 
-    const drawLaneMesh = (pts, cutBottom) => {
+    const drawLaneMesh = (pts, cutBottom, cache, now, isActive) => {
       if (pts.length < 3) return;
-      const del = Delaunay.from(pts, (d) => d.px, (d) => d.py);
-      const { triangles } = del;
-      const seen = new Set();
-      const stride = pts.length + 1;
-      const maxEdge = 190;
-      const linkRadius = 185;
-
-      for (let i = 0; i < triangles.length; i += 3) {
-        const tri = [triangles[i], triangles[i + 1], triangles[i + 2]];
-        for (let e = 0; e < 3; e++) {
-          const a = tri[e];
-          const b = tri[(e + 1) % 3];
-          const key = a < b ? a * stride + b : b * stride + a;
-          if (seen.has(key)) continue;
-          seen.add(key);
-
-          const p0 = pts[a];
-          const p1 = pts[b];
-          const len = Math.hypot(p1.px - p0.px, p1.py - p0.py);
-          if (len > maxEdge) continue;
-
-          const midY = (p0.py + p1.py) * 0.5;
-          const bottomFade = Math.min(1, Math.max(0, (cutBottom - midY) / 48));
-          const lenFade = 1 - len / maxEdge;
-          let near = 0;
-          if (!reduce && pointer.active && pointer.y < cutBottom) {
-            const md = Math.hypot((p0.px + p1.px) * 0.5 - pointer.x, midY - pointer.y);
-            if (md < linkRadius) near = 1 - md / linkRadius;
+      const reTriangulateMs = isActive ? 95 : 280;
+      if (cache.len !== pts.length || now - cache.at >= reTriangulateMs) {
+        const del = Delaunay.from(pts, (d) => d.px, (d) => d.py);
+        const { triangles } = del;
+        const seen = new Set();
+        const stride = pts.length + 1;
+        const edges = [];
+        for (let i = 0; i < triangles.length; i += 3) {
+          const t0 = triangles[i];
+          const t1 = triangles[i + 1];
+          const t2 = triangles[i + 2];
+          const pairs = [
+            [t0, t1],
+            [t1, t2],
+            [t2, t0],
+          ];
+          for (let e = 0; e < 3; e++) {
+            const a = pairs[e][0];
+            const b = pairs[e][1];
+            const key = a < b ? a * stride + b : b * stride + a;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            edges.push(a, b);
           }
-
-          ctx.beginPath();
-          ctx.moveTo(p0.px, p0.py);
-          ctx.lineTo(p1.px, p1.py);
-          if (near > 0.12) {
-            ctx.strokeStyle = `rgba(200, 245, 66, ${((0.08 + near * 0.36) * bottomFade).toFixed(3)})`;
-            ctx.lineWidth = 0.65 + near * 0.55;
-          } else {
-            ctx.strokeStyle = `rgba(82, 82, 91, ${(0.18 * lenFade * bottomFade).toFixed(3)})`;
-            ctx.lineWidth = 0.6;
-          }
-          ctx.stroke();
         }
+        cache.len = pts.length;
+        cache.at = now;
+        cache.edges = edges;
+      }
+
+      const maxEdge = 190;
+      const maxEdgeSq = maxEdge * maxEdge;
+      const linkRadius = 185;
+      const edges = cache.edges;
+      const hotEdges = [];
+
+      // Single batched path for all neutral ambient edges (1 draw call instead of ~50)
+      ctx.beginPath();
+      for (let i = 0; i < edges.length; i += 2) {
+        const p0 = pts[edges[i]];
+        const p1 = pts[edges[i + 1]];
+        if (!p0 || !p1) continue;
+        const dx = p1.px - p0.px;
+        const dy = p1.py - p0.py;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq > maxEdgeSq) continue;
+
+        const midY = (p0.py + p1.py) * 0.5;
+        const bottomFade = Math.min(1, Math.max(0, (cutBottom - midY) / 48));
+        if (bottomFade <= 0.04) continue;
+
+        if (!reduce && pointer.active && pointer.y < cutBottom) {
+          const md = Math.hypot((p0.px + p1.px) * 0.5 - pointer.x, midY - pointer.y);
+          if (md < linkRadius) {
+            const near = 1 - md / linkRadius;
+            if (near > 0.12) {
+              hotEdges.push(p0.px, p0.py, p1.px, p1.py, near, bottomFade);
+              continue;
+            }
+          }
+        }
+
+        ctx.moveTo(p0.px, p0.py);
+        ctx.lineTo(p1.px, p1.py);
+      }
+      ctx.strokeStyle = "rgba(82, 82, 91, 0.14)";
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+
+      // Draw only pointer-lit accent edges individually
+      for (let i = 0; i < hotEdges.length; i += 6) {
+        const near = hotEdges[i + 4];
+        const bottomFade = hotEdges[i + 5];
+        ctx.beginPath();
+        ctx.moveTo(hotEdges[i], hotEdges[i + 1]);
+        ctx.lineTo(hotEdges[i + 2], hotEdges[i + 3]);
+        ctx.strokeStyle = `rgba(200, 245, 66, ${((0.08 + near * 0.36) * bottomFade).toFixed(3)})`;
+        ctx.lineWidth = 0.65 + near * 0.55;
+        ctx.stroke();
       }
     };
 
     const draw = (now) => {
+      if (document.hidden && !reduce) {
+        rafId = 0;
+        return;
+      }
+
+      const isActive = pointer.active || ripples.length > 0 || now - lastActiveAt < 500;
+      const minDelta = isActive ? 15 : 40; // ~60fps when interacting/scrolling, ~25fps ambient drift
+      if (!reduce && lastFrameAt && now - lastFrameAt < minDelta) {
+        rafId = requestAnimationFrame(draw);
+        return;
+      }
+      lastFrameAt = now;
+
       const t = now * 0.001;
       const scrollY = window.scrollY || 0;
       const radius = 155;
       const navTop = 58;
-      if (!footerEl) footerEl = document.querySelector("footer");
-      const cutBottom = footerEl ? Math.min(H, Math.max(navTop, footerEl.getBoundingClientRect().top - 8)) : H;
+      const cutBottom = footerTopDoc > 0 ? Math.min(H, Math.max(navTop, footerTopDoc - scrollY - 8)) : H;
 
       ctx.clearRect(0, 0, W, H);
 
@@ -241,8 +305,8 @@ export default function Background() {
         }
 
         // Draw Delaunay security mesh cleanly behind tokens in each lane
-        drawLaneMesh(leftVis, cutBottom);
-        drawLaneMesh(rightVis, cutBottom);
+        drawLaneMesh(leftVis, cutBottom, leftMeshCache, now, isActive);
+        drawLaneMesh(rightVis, cutBottom, rightMeshCache, now, isActive);
 
         ctx.font = '600 10.5px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace';
         ctx.textAlign = "center";
@@ -257,6 +321,7 @@ export default function Background() {
           if (alpha <= 0.02) continue;
 
           if (proximity > 0.28) {
+            ctx.globalAlpha = 1;
             ctx.beginPath();
             ctx.moveTo(px, py);
             ctx.lineTo(pointer.x, pointer.y);
@@ -265,13 +330,12 @@ export default function Background() {
             ctx.stroke();
           }
 
-          ctx.save();
           ctx.globalAlpha = Math.min(0.95, alpha);
           const hot = proximity > 0.35 || (n.highlight && pulse > 0.78);
           ctx.fillStyle = hot ? "#c8f542" : proximity > 0.12 ? "#ffffff" : "#a1a1aa";
           ctx.fillText(n.label, px, py);
-          ctx.restore();
         }
+        ctx.globalAlpha = 1;
       } else {
         // Mobile / compact viewport perimeter telemetry rail & Delaunay facet tap pulse
         for (let i = 0; i < railTicks.length; i++) {
@@ -324,17 +388,28 @@ export default function Background() {
       if (!reduce) rafId = requestAnimationFrame(draw);
     };
 
+    const kick = () => {
+      if (!reduce && !document.hidden && !rafId) {
+        rafId = requestAnimationFrame(draw);
+      }
+    };
+
     const onMove = (e) => {
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       pointer.active = true;
+      lastActiveAt = performance.now();
     };
     const onLeave = () => {
       pointer.active = false;
     };
+    const onScroll = () => {
+      lastActiveAt = performance.now();
+    };
     const onTouchStart = (e) => {
       const touch = e.touches?.[0];
       if (!touch) return;
+      lastActiveAt = performance.now();
       ripples.push({
         x: touch.clientX,
         y: touch.clientY,
@@ -343,24 +418,44 @@ export default function Background() {
       });
       if (ripples.length > 4) ripples.shift();
     };
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else {
+        lastFrameAt = 0;
+        lastActiveAt = performance.now();
+        kick();
+      }
+    };
 
     resize();
+    const bodyRo = new ResizeObserver(measureFooter);
+    bodyRo.observe(document.body);
+
     if (reduce) {
       draw(0);
     } else {
       rafId = requestAnimationFrame(draw);
       window.addEventListener("mousemove", onMove, { passive: true });
       window.addEventListener("mouseleave", onLeave, { passive: true });
+      window.addEventListener("scroll", onScroll, { passive: true });
       window.addEventListener("touchstart", onTouchStart, { passive: true });
+      document.addEventListener("visibilitychange", onVisibility);
     }
     window.addEventListener("resize", resize, { passive: true });
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      bodyRo.disconnect();
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseleave", onLeave);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [reduce]);
 

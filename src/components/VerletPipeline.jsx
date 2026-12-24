@@ -105,7 +105,11 @@ export default function VerletPipeline() {
     let dpr = 1;
     let spans = [];
     let rafId = 0;
+    let inView = true;
+    let lastFrameAt = 0;
     let lastSound = 0;
+    let stageRect = null;
+    let rectDirty = true;
 
     const triggerSound = () => {
       const now = performance.now();
@@ -126,6 +130,8 @@ export default function VerletPipeline() {
 
     const computeAnchors = () => {
       const sr = stage.getBoundingClientRect();
+      stageRect = sr;
+      rectDirty = false;
       W = sr.width;
       H = sr.height;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -165,6 +171,16 @@ export default function VerletPipeline() {
     };
 
     const frame = (now) => {
+      if (!reduce && (!inView || document.hidden)) {
+        rafId = 0;
+        return;
+      }
+      if (!reduce && !pointer.active && lastFrameAt && now - lastFrameAt < 15) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+      lastFrameAt = now;
+
       const t = now * 0.001;
       ctx.clearRect(0, 0, W, H);
 
@@ -199,11 +215,33 @@ export default function VerletPipeline() {
       pointer.vx *= 0.8;
       pointer.vy *= 0.8;
 
-      if (!reduce) rafId = requestAnimationFrame(frame);
+      if (!reduce && inView && !document.hidden) rafId = requestAnimationFrame(frame);
+      else rafId = 0;
+    };
+
+    const syncRun = () => {
+      if (reduce) return;
+      if (inView && !document.hidden) {
+        if (!rafId) {
+          lastFrameAt = 0;
+          rafId = requestAnimationFrame(frame);
+        }
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const getStageRect = () => {
+      if (rectDirty || !stageRect) {
+        stageRect = stage.getBoundingClientRect();
+        rectDirty = false;
+      }
+      return stageRect;
     };
 
     const injectPluck = (clientX, clientY, forceY = -12) => {
-      const sr = stage.getBoundingClientRect();
+      const sr = getStageRect();
       const lx = clientX - sr.left;
       const ly = clientY - sr.top;
       let hit = false;
@@ -235,7 +273,7 @@ export default function VerletPipeline() {
     };
 
     const onPointerMove = (e) => {
-      const sr = stage.getBoundingClientRect();
+      const sr = getStageRect();
       const nx = e.clientX - sr.left;
       const ny = e.clientY - sr.top;
       if (pointer.active) {
@@ -252,26 +290,43 @@ export default function VerletPipeline() {
     const onPointerDown = (e) => {
       injectPluck(e.clientX, e.clientY, e.pointerType === "touch" ? -11 : -13);
     };
+    const markRectDirty = () => {
+      rectDirty = true;
+    };
 
     computeAnchors();
     const ro = new ResizeObserver(computeAnchors);
     ro.observe(stage);
 
+    const io = new IntersectionObserver(
+      (entries) => {
+        inView = Boolean(entries[0]?.isIntersecting);
+        syncRun();
+      },
+      { rootMargin: "160px 0px" }
+    );
+    io.observe(stage);
+
     if (reduce) {
       frame(0);
     } else {
-      rafId = requestAnimationFrame(frame);
+      syncRun();
       stage.addEventListener("pointermove", onPointerMove, { passive: true });
       stage.addEventListener("pointerleave", onPointerLeave, { passive: true });
       stage.addEventListener("pointerdown", onPointerDown, { passive: true });
+      window.addEventListener("scroll", markRectDirty, { passive: true });
+      document.addEventListener("visibilitychange", syncRun);
     }
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
+      io.disconnect();
       stage.removeEventListener("pointermove", onPointerMove);
       stage.removeEventListener("pointerleave", onPointerLeave);
       stage.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("scroll", markRectDirty);
+      document.removeEventListener("visibilitychange", syncRun);
     };
   }, [reduce]);
 
@@ -310,7 +365,7 @@ export default function VerletPipeline() {
 
       <div
         ref={stageRef}
-        style={{ touchAction: "pan-y" }}
+        style={{ touchAction: "pan-y", contain: "layout paint style" }}
         className="relative flex cursor-grab items-center justify-between gap-2 px-3 py-5 active:cursor-grabbing sm:px-5 sm:py-7"
       >
         <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />

@@ -55,18 +55,36 @@ function KineticHeadline() {
     const container = boxRef.current;
     const states = [];
     let rafId = 0;
+    let centersDirty = true;
     let pointer = { x: -9999, y: -9999, active: false };
 
+    // Batched write -> single layout read -> restore (avoids 21x interleaved layout thrashing)
     const measureCenters = () => {
-      centersRef.current = charRefs.current.map((el, idx) => {
-        if (!el) return null;
-        if (!states[idx]) states[idx] = { x: 0, y: 0, vx: 0, vy: 0 };
-        const prev = el.style.transform;
-        el.style.transform = "translate3d(0,0,0)";
+      const els = charRefs.current;
+      const saved = new Array(els.length);
+      for (let i = 0; i < els.length; i++) {
+        const el = els[i];
+        if (!el) continue;
+        if (!states[i]) states[i] = { x: 0, y: 0, vx: 0, vy: 0 };
+        saved[i] = el.style.transform;
+        if (saved[i]) el.style.transform = "translate3d(0,0,0)";
+      }
+      const next = new Array(els.length);
+      for (let i = 0; i < els.length; i++) {
+        const el = els[i];
+        if (!el) {
+          next[i] = null;
+          continue;
+        }
         const r = el.getBoundingClientRect();
-        el.style.transform = prev;
-        return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
-      });
+        next[i] = { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+      }
+      for (let i = 0; i < els.length; i++) {
+        const el = els[i];
+        if (el && saved[i]) el.style.transform = saved[i];
+      }
+      centersRef.current = next;
+      centersDirty = false;
     };
 
     const tick = () => {
@@ -119,7 +137,7 @@ function KineticHeadline() {
     };
 
     const onMove = (e) => {
-      if (!centersRef.current.length) measureCenters();
+      if (centersDirty || !centersRef.current.length) measureCenters();
       pointer = { x: e.clientX, y: e.clientY, active: true };
       kick();
     };
@@ -127,25 +145,24 @@ function KineticHeadline() {
       pointer = { x: -9999, y: -9999, active: false };
       kick();
     };
-    const onScrollOrResize = () => {
-      measureCenters();
+    // Mark stale without touching DOM during scroll so scrolling stays 100% layout-free
+    const markDirty = () => {
+      centersDirty = true;
     };
 
-    const initTimer = setTimeout(measureCenters, 450);
-    document.fonts?.ready?.then(measureCenters);
+    document.fonts?.ready?.then(markDirty);
 
     container.addEventListener("mousemove", onMove, { passive: true });
     container.addEventListener("mouseleave", onLeave, { passive: true });
-    window.addEventListener("resize", onScrollOrResize, { passive: true });
-    window.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("resize", markDirty, { passive: true });
+    window.addEventListener("scroll", markDirty, { passive: true });
 
     return () => {
-      clearTimeout(initTimer);
       if (rafId) cancelAnimationFrame(rafId);
       container.removeEventListener("mousemove", onMove);
       container.removeEventListener("mouseleave", onLeave);
-      window.removeEventListener("resize", onScrollOrResize);
-      window.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", markDirty);
+      window.removeEventListener("scroll", markDirty);
     };
   }, [interactive]);
 
@@ -313,9 +330,9 @@ export default function Hero() {
         </div>
         <div className="border-l border-line px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="font-mono text-3xl font-semibold tracking-tight text-chalk tabular-nums sm:text-4xl">
-            <NumberFlow value={6} />
+            <NumberFlow value={4} />
           </div>
-          <div className="mt-1 font-mono text-[11px] uppercase tracking-widest text-mute">QA tools in daily use</div>
+          <div className="mt-1 font-mono text-[11px] uppercase tracking-widest text-mute">Web · Mobile · API · Load</div>
         </div>
         <div className="border-t border-line px-4 py-3.5 sm:px-6 sm:py-4 md:border-t-0 md:border-l">
           <div className="font-mono text-3xl font-semibold tracking-tight text-chalk tabular-nums sm:text-4xl">
@@ -330,8 +347,12 @@ export default function Hero() {
       </div>
 
       {/* Monochrome tool marquee */}
-      <div aria-hidden="true" className="mx-auto mt-0 max-w-6xl overflow-hidden border-b border-line py-5">
-        <div className="flex w-max animate-marquee gap-10">
+      <div
+        aria-hidden="true"
+        style={{ contain: "layout paint style" }}
+        className="mx-auto mt-0 max-w-6xl overflow-hidden border-b border-line py-5"
+      >
+        <div className="flex w-max animate-marquee gap-10 will-change-transform">
           {[...marqueeItems, ...marqueeItems].map((m, i) => (
             <span key={i} className="flex items-center gap-10 font-mono text-sm uppercase tracking-widest text-mute">
               {m} <span className="text-acid">/</span>

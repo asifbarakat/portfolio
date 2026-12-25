@@ -11,6 +11,7 @@ import Research from "./components/Research";
 import Projects from "./components/Projects";
 import Contact from "./components/Contact";
 import Footer from "./components/Footer";
+import SectionRail from "./components/SectionRail";
 import { playSfx } from "./utils/sfx";
 
 const CommandPalette = lazy(() => import("./components/CommandPalette"));
@@ -135,6 +136,7 @@ export default function App() {
 
       <Background />
       <Navbar onOpenPalette={() => openPalette(false)} />
+      <SectionRail onOpenPalette={() => openPalette(false)} xrayOn={xrayOn} />
 
       <main id="main" className="overflow-x-clip">
         <Hero />
